@@ -39,6 +39,9 @@ type Resource struct {
 	// given to Add, SetDep and the Chain methods when the manifest is
 	// applied. Setting it directly has no effect.
 	DependsOn []ResourceID `json:"DependsOn,omitempty"`
+	// AlwaysAfter lists the resources given to Manifest.AlwaysAfter, filled in
+	// on apply. Setting it directly has no effect.
+	AlwaysAfter []ResourceID `json:"AlwaysAfter,omitempty"`
 	// GlobalLock will mean the resource will not run at the same time
 	// as other resources that have this set to true.
 	GlobalLock bool
@@ -57,6 +60,11 @@ type Resource struct {
 	deps     []*Resource
 	depNames []ResourceID
 	resolved []*Resource
+
+	// alwaysAfter and alwaysAfterNames are resolved like deps and depNames.
+	alwaysAfter         []*Resource
+	alwaysAfterNames    []ResourceID
+	resolvedAlwaysAfter []*Resource
 
 	// invalid marks a resource that could not be added to the manifest.
 	invalid bool

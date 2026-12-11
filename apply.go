@@ -729,15 +729,14 @@ func abandonedErr(a *Resource) error {
 
 // dependencyCheck blocks until every dependency of the resource has finished,
 // returning an error, and the dependency to blame, if one did not succeed.
+// Then it waits for its AlwaysAfter resources.
 //
 // The wait has no timeout of its own: every resource has one, and cycles are
 // rejected before the run, so each dependency reaches a final status.
 func (rn *run) dependencyCheck(ctx context.Context, r *Resource) (ResourceID, error) {
 	for _, d := range r.resolved {
-		select {
-		case <-rn.states[d].done:
-		case <-ctx.Done():
-			return "", fmt.Errorf("not started: %w", ctx.Err())
+		if err := rn.wait(ctx, d); err != nil {
+			return "", err
 		}
 
 		if rn.settled(d) == depFailed {
@@ -745,7 +744,24 @@ func (rn *run) dependencyCheck(ctx context.Context, r *Resource) (ResourceID, er
 		}
 	}
 
+	for _, d := range r.resolvedAlwaysAfter {
+		if err := rn.wait(ctx, d); err != nil {
+			return "", err
+		}
+	}
+
 	return "", nil
+}
+
+// wait blocks until a resource has its final result, or the context is
+// cancelled.
+func (rn *run) wait(ctx context.Context, d *Resource) error {
+	select {
+	case <-rn.states[d].done:
+		return nil
+	case <-ctx.Done():
+		return fmt.Errorf("not started: %w", ctx.Err())
+	}
 }
 
 // dependency states, as seen by a resource waiting on another

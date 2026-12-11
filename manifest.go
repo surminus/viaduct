@@ -219,6 +219,34 @@ func (m *Manifest) SetDep(r *Resource, name string) {
 	}
 }
 
+// AlwaysAfter runs r after others have finished, whatever their outcome.
+func (m *Manifest) AlwaysAfter(r *Resource, others ...*Resource) {
+	r, ok := m.lookup("AlwaysAfter", r)
+	if !ok {
+		return
+	}
+
+	for _, o := range others {
+		switch {
+		case o == nil:
+			m.errorf("AlwaysAfter: %s is ordered after a nil resource", r.ResourceID)
+		case o.invalid:
+			// Already reported when it was added
+		case !m.owns(o):
+			m.errorf("AlwaysAfter: %s is ordered after %s, which is not in this manifest", r.ResourceID, o.ResourceID)
+		default:
+			r.alwaysAfter = append(r.alwaysAfter, o)
+		}
+	}
+}
+
+// SetAlwaysAfter is AlwaysAfter by ID or name, resolved when applied.
+func (m *Manifest) SetAlwaysAfter(r *Resource, name string) {
+	if r, ok := m.lookup("SetAlwaysAfter", r); ok {
+		r.alwaysAfterNames = append(r.alwaysAfterNames, ResourceID(name))
+	}
+}
+
 // WithLock serialises the resource against every other lock holder in the
 // run. Use WithLockKey when you know which domain the resource contends on.
 func (m *Manifest) WithLock(r *Resource) {
@@ -446,6 +474,8 @@ func (m *Manifest) compile() error {
 	for _, r := range m.order {
 		r.DependsOn = nil
 		r.resolved = nil
+		r.AlwaysAfter = nil
+		r.resolvedAlwaysAfter = nil
 
 		seen := map[*Resource]bool{}
 
@@ -471,6 +501,29 @@ func (m *Manifest) compile() error {
 			add(d)
 		}
 
+		// After the hard ones, so a resource given as both stays hard
+		addAlwaysAfter := func(d *Resource) {
+			if !seen[d] {
+				seen[d] = true
+				r.resolvedAlwaysAfter = append(r.resolvedAlwaysAfter, d)
+				r.AlwaysAfter = append(r.AlwaysAfter, d.ResourceID)
+			}
+		}
+
+		for _, d := range r.alwaysAfter {
+			addAlwaysAfter(d)
+		}
+
+		for _, name := range r.alwaysAfterNames {
+			d, ok := m.resources[name]
+			if !ok {
+				errs = append(errs, fmt.Errorf("%s is ordered after %s, which is not in this manifest", r.ResourceID, name))
+				continue
+			}
+
+			addAlwaysAfter(d)
+		}
+
 		if r.onChange && len(r.resolved) == 0 {
 			errs = append(errs, fmt.Errorf("%s runs on change but has no dependencies", r.ResourceID))
 		}
@@ -484,7 +537,7 @@ func (m *Manifest) compile() error {
 }
 
 // dependencyCycle returns an error describing a cycle in the dependency graph,
-// if there is one.
+// if there is one, including AlwaysAfter edges.
 func (m *Manifest) dependencyCycle() error {
 	const (
 		unvisited = iota
@@ -500,7 +553,9 @@ func (m *Manifest) dependencyCycle() error {
 		state[id] = visiting
 		path = append(path, id)
 
-		for _, dep := range sortedIDs(m.resources[id].DependsOn) {
+		r := m.resources[id]
+
+		for _, dep := range sortedIDs(slices.Concat(r.DependsOn, r.AlwaysAfter)) {
 			switch state[dep] {
 			case visiting:
 				// Trim the path back to where the cycle starts, and close it.
