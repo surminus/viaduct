@@ -48,6 +48,17 @@ m.Chain(
 )
 ```
 
+A resource only runs if everything it depends on succeeded. If something just
+needs to run after another resource, whether that one worked or not, use
+`AlwaysAfter` instead:
+
+```go
+start := m.Add(resources.Exec("start-containers"))
+health := m.Add(resources.Exec("start-health-server"))
+
+m.AlwaysAfter(health, start)
+```
+
 Compile the package and run it:
 ```bash
 go build -o viaduct

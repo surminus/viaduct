@@ -183,9 +183,11 @@ func TestMethodsOnUnknownResources(t *testing.T) {
 	m.WithTimeout(other, time.Second)
 	m.SetDep(other, "x")
 	m.SetName(other, "x")
+	m.AlwaysAfter(other)
+	m.SetAlwaysAfter(other, "x")
 	m.WithLock(nil)
 
-	assert.Len(t, m.errs, 6)
+	assert.Len(t, m.errs, 8)
 }
 
 func TestAdd(t *testing.T) {

@@ -2,6 +2,22 @@
 
 A configuration management framework written in Go.
 
+## v1.1.0 (unreleased)
+
+### Added
+
+- `Manifest.AlwaysAfter` and `SetAlwaysAfter` order a resource after others
+  without depending on them: it waits for each to finish, then runs whatever
+  their outcome, including a failure or a resource that never ran because its
+  own dependency failed. Nothing runs after a resource that was abandoned, as
+  before. A resource given as both a dependency and an ordering dependency
+  stays a dependency. `OnChange` ignores ordering dependencies, both for
+  whether a dependency changed and for the dependency it needs. Ordering
+  edges count towards cycles, and an unknown name passed to `SetAlwaysAfter`
+  is an error, as for `SetDep`
+- `Resource.AlwaysAfter` lists a resource's ordering dependencies, so
+  `--dump-manifest` shows them apart from `DependsOn`
+
 ## v1.0.0
 
 ### Upgrading from v0.8.0

@@ -78,6 +78,9 @@ grep -q "^from a heredoc$" /opt/viaduct-test/heredoc || fail "sh heredoc not wri
 [ ! -f /opt/viaduct-test/exec-unless-relative ] || fail "execute unless guard did not run in working directory"
 [ ! -f /opt/viaduct-test/shell-unless-relative ] || fail "shell unless guard did not run in working directory"
 
+# AlwaysAfter
+[ -f /opt/viaduct-test/always-after ] || fail "AlwaysAfter resource did not run after a failed resource"
+
 # Sysctl
 [ -f /etc/sysctl.d/99-viaduct-test.conf ] || fail "sysctl config missing"
 grep -q "vm.swappiness" /etc/sysctl.d/99-viaduct-test.conf || fail "sysctl config content wrong"

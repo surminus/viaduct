@@ -149,6 +149,17 @@ func main() {
 		Unless:           "test -f guard",
 	}, guard)
 
+	// AlwaysAfter runs a resource after another has finished, even when that
+	// one failed. The failing script is allowed to fail so the run succeeds,
+	// and the copy only works if the script ran first
+	failing := m.Add(resources.Sh(`
+		touch /opt/viaduct-test/always-before
+		exit 1
+	`), dir)
+	m.AllowFailure(failing)
+	after := m.Add(resources.Exec("cp /opt/viaduct-test/always-before /opt/viaduct-test/always-after"))
+	m.AlwaysAfter(after, failing)
+
 	// Sysctl: /proc/sys is read-only during a container build, so use the
 	// current runtime value. This exercises writing the config file and
 	// the noop path of the apply
