@@ -2,7 +2,7 @@ module library
 
 go 1.26.0
 
-require github.com/surminus/viaduct v1.0.0
+require github.com/surminus/viaduct v1.1.0
 
 require (
 	dario.cat/mergo v1.0.2 // indirect
