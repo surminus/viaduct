@@ -2,7 +2,7 @@ module basic
 
 go 1.26.0
 
-require github.com/surminus/viaduct v1.0.0
+require github.com/surminus/viaduct v1.1.0
 
 replace github.com/surminus/viaduct => ../..
 
