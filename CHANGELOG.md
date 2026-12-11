@@ -2,7 +2,7 @@
 
 A configuration management framework written in Go.
 
-## v1.1.0 (unreleased)
+## v1.1.0
 
 ### Added
 
